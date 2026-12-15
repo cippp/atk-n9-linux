@@ -178,22 +178,24 @@ The ATK Hub "Select Device" popup showed the battery icon with a lightning bolt 
 `0xe4` was reported. Plugging the cable jumped the low-7-bits value from 60 to 100
 immediately (still to confirm whether that is firmware behavior or a charging sentinel).
 
-## Round 4 — headset buttons on the serial link
+## Round 4 — headset buttons and mode transitions
 
-Pressed on an ATK N9 Ultra while ATK Hub was open:
+Controlled one-action-at-a-time capture on an ATK N9 Ultra while ATK Hub was open:
 
-- **Microphone button:** two identical class 2 notifications `03 02 a1 XX 00` about
-  0.25 s apart. First press changed `a1` from `01` to `00`, second press changed it
-  back to `01`. So `a1` carries a microphone mute/state bit (two frames per press).
-- **7.1 Surround button:** no serial frames on the double-presses that turned it on/off;
-  the effect appears to be handled inside the headset/DSP.
-- **BT / RF / USB mode transitions:** the dongle emits unsolicited register 0x02 and 0x04
-  frames. `04 00 82 00 00 00` (reg `0x02`) was always value `00`; `04 00 84 00 XX 00`
-  (reg `0x04`) toggled `00` (link down / mode switch) ↔ `01` (link up).
-  Each reconnect was followed ~2 s later by `a1 01` ×2, `a3 00` ×1 and two battery
-  pushes (`83 00 46 00`).
-- **Battery pushes:** `83 00 3c 00` (60) and `83 00 46 00` (70) were seen while
-  unplugged, independent of the buttons.
+| Action | Serial frames observed |
+| --- | --- |
+| Microphone button press | `class 2 a1 XX 00` ×2 ~0.25 s apart; first press `01`→`00`, second `00`→`01` |
+| 7.1 Surround double-press (on / off) | none — handled inside the headset/DSP |
+| BT mode | `82 00 00 00`, `84 00 00 00` (link down), battery push |
+| RF / 2.4G mode | brief `84` 01/00 flapping while switching, settles at `84 00 01 00` (link up), then ~2 s later `a1 01` ×2, `a3 00`, battery pushes |
+| Power off | `82 00 00 00`, `84 00 00 00` (link down) |
+| Power on (RF) | `82 00 00 00`, `84 00 01 00`, then ~1.5 s later `a1 01` ×2, `a3 00 00`, battery pushes |
+| USB mode (off + cable) | `84 00` (dongle stays disconnected); unplugging while off emits nothing |
+
+So `82` (reg `0x02`) was always `00`, `84` (reg `0x04`) is the dongle link state
+(`00` disconnected, `01` connected), `a1` carries the microphone mute/state bit, and
+`a3 00` is emitted shortly after every reconnect. Battery pushes (`83 00 3c 00` = 60,
+`83 00 46 00` = 70) arrive every 10–20 s while connected, independent of buttons.
 
 ## Open questions
 
