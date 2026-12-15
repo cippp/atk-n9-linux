@@ -57,6 +57,9 @@
   the headset, and the capture log recorded `serial-open`, writes and replies.
 - Headless Vivaldi is still unusable for Web Serial: ATK Hub stays at
   "Please connect device" and the capture log only records session start/end.
+- USB dongle cold replug (headset on, Vivaldi closed): unplugging removed
+  `/dev/ttyACM0`; after plugging back in, the first `./eq` succeeded immediately
+  (battery 70%, ~1.1 s), with the second reporting the same value.
 
 ### Documentation and repository
 
