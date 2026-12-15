@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "ATK N9 Linux bridge",
+  "version": "0.1.0",
+  "description": "Makes ATK N9 headsets available to ATK Hub on Linux",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsbtUcIjuGOCvlDqTqAoKzrfnmF9jnO38rFrTh5Si4aJbhbEBdeyM74ZoH9waYEmbRrbGnNlku/hqfWSGOR8ZmUrm6Q0YTPd7r2Xq0kW18fYacCaele8dHTNxVZsQ0ucs6URZQPkGZrv174HwiJBSmB/XcDJaPTstKgb+PDoptIZDYjShwnSOGEpOTb4ddMxI60euWy76gjvFMPgo0Kp/5b9GA4ja0YVvPHDD/SzLa3XShpQJ/RyxDQSTrsQt8DrROe6HoyYfBFnTnqWBlbXYHcZSzWpiC+NeNJhNB26xrDPUCEyUp87+gCY+qupWBYk/364i8Dr8y5kUbANsYgxJ7wIDAQAB",
+  "permissions": ["nativeMessaging"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://hub.atk.pro/*","https://*.atk.store/*"],
+      "js": ["relay.js"],
+      "run_at": "document_start",
+      "world": "ISOLATED"
+    },
+    {
+      "matches": ["https://hub.atk.pro/*","https://*.atk.store/*"],
+      "js": ["page.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ]
+}

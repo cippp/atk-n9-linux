@@ -1,0 +1,9 @@
+{
+  "name": "pro.atk.n9_linux",
+  "description": "ATK N9 serial bridge",
+  "path": "@HOST_PATH@",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://ioifjchkknncfenpclnlikgchkibcfim/"
+  ]
+}
