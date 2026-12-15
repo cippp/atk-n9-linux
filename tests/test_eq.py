@@ -3,6 +3,7 @@ import importlib.util
 import os
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 loader = importlib.machinery.SourceFileLoader("eqmod", str(ROOT / "eq"))
@@ -92,6 +93,39 @@ class BatteryTests(unittest.TestCase):
         self.assertEqual(eq.decode_battery(0xE4), (100, True))
         self.assertEqual(eq.decode_battery(0x80), (0, True))
         self.assertEqual(eq.decode_battery(0x00), (0, False))
+
+
+class WakeRetryTests(unittest.TestCase):
+    def test_write_curve_retries_after_no_reply(self):
+        values = [0] * eq.FRAME_VALUES
+        reader = mock.Mock()
+        reader.wait_for.side_effect = [None, bytes([0x20, 0x00, 0x00])]
+        with mock.patch.object(eq, "write_all") as write_all,              mock.patch.object(eq.time, "sleep") as sleep:
+            reply = eq.write_curve(reader, values)
+        self.assertEqual(reply, bytes([0x20, 0x00, 0x00]))
+        self.assertEqual(write_all.call_count, 2)
+        sleep.assert_called_once_with(eq.WAKE_RETRY_DELAY)
+
+    def test_read_battery_retries_after_empty_poll(self):
+        reader = mock.Mock()
+        reader.drain.side_effect = [
+            [],
+            [(0, bytes([0x03, 0x00, 0x46, 0x00]))],
+        ]
+        with mock.patch.object(eq, "write_all") as write_all,              mock.patch.object(eq.time, "sleep") as sleep:
+            battery = eq.read_battery(reader)
+        self.assertEqual(battery, (70, False))
+        self.assertEqual(write_all.call_count, 2)
+        sleep.assert_called_once_with(eq.WAKE_RETRY_DELAY)
+
+    def test_no_retry_when_reply_arrives(self):
+        reader = mock.Mock()
+        reader.wait_for.return_value = bytes([0x20, 0x00, 0x00])
+        with mock.patch.object(eq, "write_all") as write_all,              mock.patch.object(eq.time, "sleep") as sleep:
+            reply = eq.write_curve(reader, [0] * eq.FRAME_VALUES)
+        self.assertEqual(reply, bytes([0x20, 0x00, 0x00]))
+        self.assertEqual(write_all.call_count, 1)
+        sleep.assert_not_called()
 
 
 class PacketReaderTests(unittest.TestCase):

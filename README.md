@@ -247,8 +247,9 @@ Serial device for ATK Hub, so run the sweep in a visible browser window.
   the headset reported 100% even though it had just shown 60% unplugged. Earlier captures
   saw the poll and push disagree (~10% offset, alternating 70/60); the reason is not fully
   understood, so treat the reported level as approximate.
-- First command after a cold plug can time out before the device is fully awake; a
-  retry/wake-up workaround is still on the roadmap.
+- The first command after a cold plug or idle can be swallowed while the headset wakes
+  up; `eq` retries the battery poll or curve write once after a short pause. If it still
+  times out, run the command again.
 - ATK Hub must be closed while using `eq`.
 - ATK Hub updates may change the protocol or page layout.
 

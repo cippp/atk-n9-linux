@@ -37,9 +37,13 @@
 - `eq battery --json` emits `{"battery": N, "charging": bool}`.
 - Battery byte is decoded as packed data: bit 7 (`0x80`) = charging, low 7 bits =
   percent. `eq battery` prints `60%` or `100% (charging)`.
+- Wake-up retry: the first curve write or battery poll after idle can be swallowed while
+  the headset wakes; `write_curve()` and `read_battery()` resend once after 0.5 s
+  before reporting no reply. Verified after a headset power-off/on cycle: the first
+  `eq` succeeded in ~2.6 s (retry path) versus ~1.1 s for the next command.
 - Added `tests/test_eq.py` with stdlib `unittest` coverage for frames, band parsing,
-  packet extraction, presets, battery byte decoding, and persistent packet reading
-  (10 passing tests).
+  packet extraction, presets, battery byte decoding, persistent packet reading, and
+  wake-up retries (13 passing tests).
 
 ### Hardware verified (ATK N9 Ultra, dongle `373b:1204`)
 

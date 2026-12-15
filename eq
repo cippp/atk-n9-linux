@@ -50,6 +50,8 @@ EQ_SUB = 0x20
 EQ_FIXED = 0x05  # fixed byte observed after EQ_SUB in ATK Hub EQ writes
 BUFFER_SIZE = 64
 ACK_TIMEOUT = 1.0
+WAKE_RETRIES = 1      # the first frame after idle can wake the headset without a reply
+WAKE_RETRY_DELAY = 0.5
 DB_LIMIT = 30  # sanity guard, not a documented device limit
 
 # class 0 reg 0x03 carries one packed byte: bit 7 = charging, low 7 bits = percent.
@@ -317,14 +319,24 @@ class PacketReader:
 
 
 def write_curve(reader, values):
-    """Send the whole curve, return the ack payload or None if it never comes."""
-    write_all(reader.fd, frame(values))
-    return reader.wait_for(
-        lambda cls, payload: payload
-        if cls == EQ_CLASS and payload[:1] == bytes([EQ_SUB])
-        else None,
-        ACK_TIMEOUT,
-    )
+    """Send the whole curve, return the ack payload or None if it never comes.
+
+    The first write after idle can be swallowed while the headset wakes up, so
+    resend it once after a short pause. The curve write is idempotent.
+    """
+    def pick(cls, payload):
+        if cls == EQ_CLASS and payload[:1] == bytes([EQ_SUB]):
+            return payload
+        return None
+
+    for attempt in range(WAKE_RETRIES + 1):
+        write_all(reader.fd, frame(values))
+        reply = reader.wait_for(pick, ACK_TIMEOUT)
+        if reply is not None:
+            return reply
+        if attempt < WAKE_RETRIES:
+            time.sleep(WAKE_RETRY_DELAY)
+    return None
 
 
 def decode_battery(value):
@@ -340,16 +352,19 @@ def read_battery(reader):
     the percentage. Keep the newest value seen in the reply window; a push
     arriving just after the poll is accepted too.
     """
-    write_all(reader.fd, query_frame(BATTERY_REG))
-    value = None
-    for cls, payload in reader.drain(BATTERY_TIMEOUT):
-        if cls != BATTERY_CLASS or len(payload) < 3:
-            continue
-        if payload[0] in (BATTERY_REG, BATTERY_PUSH):
-            value = payload[2]
-    if value is None:
-        return None
-    return decode_battery(value)
+    for attempt in range(WAKE_RETRIES + 1):
+        write_all(reader.fd, query_frame(BATTERY_REG))
+        value = None
+        for cls, payload in reader.drain(BATTERY_TIMEOUT):
+            if cls != BATTERY_CLASS or len(payload) < 3:
+                continue
+            if payload[0] in (BATTERY_REG, BATTERY_PUSH):
+                value = payload[2]
+        if value is not None:
+            return decode_battery(value)
+        if attempt < WAKE_RETRIES:
+            time.sleep(WAKE_RETRY_DELAY)
+    return None
 
 
 def notify(summary, body, disabled=False):

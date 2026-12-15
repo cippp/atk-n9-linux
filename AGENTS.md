@@ -26,10 +26,9 @@ Unofficial Linux compatibility bridge for ATK N9 headsets with ATK Hub. It lets 
 See `TODO.md` for the current list. Summary:
 
 1. **Battery source/offset.** Charging flag decoded: bit 7 (`0x80`) = charging, low 7 bits = percent (unplugged `0x3c` = 60%, plugged `0xe4` = 100% + charging). Earlier poll/push ~10% difference not reproduced in controlled capture; confirm over a full cycle.
-2. **First command after idle.** Can time out with "no reply from the headset"; wake-up retry proposed but not implemented.
-3. **Extension/browser tests.** Windowed Vivaldi + ATK Hub `https://v3-hub.atk.store/` verified with N9 Ultra (serial bridge, device card, battery popup). Fresh-profile permission prompt and headless Web Serial sweep still need testing.
-4. N9 Pro hardware untested.
-5. Code quality items in `TODO.md` (shared serial module, buffer lifetime, naming, tests).
+2. **Extension/browser tests.** Windowed Vivaldi + ATK Hub `https://v3-hub.atk.store/` verified with N9 Ultra (serial bridge, device card, battery popup). Fresh-profile permission prompt and headless Web Serial sweep still need testing.
+3. N9 Pro hardware untested.
+4. Code quality items in `TODO.md` (shared serial module, buffer lifetime, naming, tests).
 
 ## Test plan
 
