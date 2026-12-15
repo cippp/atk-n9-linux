@@ -178,6 +178,23 @@ The ATK Hub "Select Device" popup showed the battery icon with a lightning bolt 
 `0xe4` was reported. Plugging the cable jumped the low-7-bits value from 60 to 100
 immediately (still to confirm whether that is firmware behavior or a charging sentinel).
 
+## Round 4 — headset buttons on the serial link
+
+Pressed on an ATK N9 Ultra while ATK Hub was open:
+
+- **Microphone button:** two identical class 2 notifications `03 02 a1 XX 00` about
+  0.25 s apart. First press changed `a1` from `01` to `00`, second press changed it
+  back to `01`. So `a1` carries a microphone mute/state bit (two frames per press).
+- **7.1 Surround button:** no serial frames on the double-presses that turned it on/off;
+  the effect appears to be handled inside the headset/DSP.
+- **BT / RF / USB mode transitions:** the dongle emits unsolicited register 0x02 and 0x04
+  frames. `04 00 82 00 00 00` (reg `0x02`) was always value `00`; `04 00 84 00 XX 00`
+  (reg `0x04`) toggled `00` (link down / mode switch) ↔ `01` (link up).
+  Each reconnect was followed ~2 s later by `a1 01` ×2, `a3 00` ×1 and two battery
+  pushes (`83 00 46 00`).
+- **Battery pushes:** `83 00 3c 00` (60) and `83 00 46 00` (70) were seen while
+  unplugged, independent of the buttons.
+
 ## Open questions
 
 - class → feature mapping (2 = volume, 3 = EQ/lighting/settings, 4/5 = ?)
@@ -185,7 +202,9 @@ immediately (still to confirm whether that is firmware behavior or a charging se
   recent controlled captures show poll and push carrying the identical packed byte.
 - while charging, the low 7 bits read 100 even right after 60% unplugged; verify after a
   longer discharge/charge cycle whether this is just a charging-full report.
-- class 2 sub `a3`/`a1` async notifications
+- class 2 sub `a1` is likely microphone mute/state (toggles 00/01); `a3` still
+  unknown (seen as `a3 00 00` after mode reconnects)
+- what the dongle's reg `0x02` (always `00` in these captures) represents
 - is `B10` a band (16 kHz) or a trailing flag; are there 10 or 11 bands
 - class 2 line stays at `00 01`, so the `02` prefix in class 2 payloads is unrelated to EQ
 - class 3 sub `02` reply (`02 02 01 01 00 ff 00 01 01 01 ff 00`) — second EQ bank? mic EQ?
